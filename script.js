@@ -1,55 +1,84 @@
-// Your code here.
 
-const container = document.querySelector(".container");
-const cubes = document.querySelectorAll(".cube");
+const items = document.querySelector(".items");
+const cubes = document.querySelectorAll(".item");
 
-let selectedCube = null;
-let offsetX = 0;
-let offsetY = 0;
+let isDown = false;
+let activeCube = null;
 
+let startX;
+let startY;
+let cubeX;
+let cubeY;
 
 cubes.forEach((cube) => {
-    cube.addEventListener("mousedown", function (event) {
-        selectedCube = cube;
+  cube.addEventListener("mousedown", (e) => {
+    isDown = true;
+    activeCube = cube;
 
-        const cubeRect = cube.getBoundingClientRect();
+    items.classList.add("active");
 
-        offsetX = event.clientX - cubeRect.left;
-        offsetY = event.clientY - cubeRect.top;
+   
+    startX = e.clientX;
+    startY = e.clientY;
 
-        cube.style.position = "absolute";
-        cube.style.zIndex = "10";
+   
+    const rect = cube.getBoundingClientRect();
+    const containerRect = items.getBoundingClientRect();
 
-        cube.style.left = cube.offsetLeft + "px";
-        cube.style.top = cube.offsetTop + "px";
-    });
+    cubeX = rect.left - containerRect.left + items.scrollLeft;
+    cubeY = rect.top - containerRect.top;
+
+    // Change cube position to absolute
+    cube.style.position = "absolute";
+    cube.style.left = cubeX + "px";
+    cube.style.top = cubeY + "px";
+
+  
+    cube.style.zIndex = 1000;
+
+    e.preventDefault();
+  });
 });
 
 
-document.addEventListener("mousemove", function (event) {
-    if (selectedCube === null) {
-        return;
-    }
+items.addEventListener("mousemove", (e) => {
+  if (!isDown || !activeCube) return;
 
-    const containerRect = container.getBoundingClientRect();
+  const containerRect = items.getBoundingClientRect();
 
-    const cubeWidth = selectedCube.offsetWidth;
-    const cubeHeight = selectedCube.offsetHeight;
+ 
+  let newX = cubeX + (e.clientX - startX);
+  let newY = cubeY + (e.clientY - startY);
 
-    let newX = event.clientX - containerRect.left - offsetX;
-    let newY = event.clientY - containerRect.top - offsetY;
+  
+  const maxX = items.scrollWidth - activeCube.offsetWidth;
+  const maxY = items.clientHeight - activeCube.offsetHeight;
 
-    newX = Math.max(0, Math.min(newX, container.clientWidth - cubeWidth));
-    newY = Math.max(0, Math.min(newY, container.clientHeight - cubeHeight));
+  newX = Math.max(0, Math.min(newX, maxX));
+  newY = Math.max(0, Math.min(newY, maxY));
 
-    selectedCube.style.left = newX + "px";
-    selectedCube.style.top = newY + "px";
+
+  activeCube.style.left = newX + "px";
+  activeCube.style.top = newY + "px";
 });
 
 
-document.addEventListener("mouseup", function () {
-    if (selectedCube !== null) {
-        selectedCube.style.zIndex = "1";
-        selectedCube = null;
-    }
-});
+function stopDragging() {
+  if (!isDown) return;
+
+  isDown = false;
+
+  items.classList.remove("active");
+
+  if (activeCube) {
+    activeCube.style.zIndex = 1;
+  }
+
+  activeCube = null;
+}
+
+items.addEventListener("mouseup", stopDragging);
+items.addEventListener("mouseleave", stopDragging);
+
+
+document.addEventListener("mouseup", stopDragging);
